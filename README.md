@@ -1,37 +1,14 @@
 # Theoria for Omarchy
 
-![Theoria research app](preview.png)
+Omarchy status and launch companion for Theoria.
 
-## What Theoria is
+![The Theoria panel in the Omarchy bar](assets/panel.png)
 
-Theoria answers a question or makes a decision for you, and shows its sources. You write a brief, such as "Should a
-small team adopt pnpm workspaces?" or "What changed in Wayland screen sharing this year?" You answer up to four
-clarifying questions and confirm a plan and a token budget. Then it works on its own. It splits the brief into
-sub-questions, researches each one on the web, and writes the report. Before you see it, a critic checks every claim
-against its sources.
-
-You get back one of two things:
-
-- a **decision record**: a recommendation with its confidence, the reasoning, the risks, and what would change the
-  answer; or
-- a **research report**: what is known, with a citation on every claim, and open questions marked as open.
-
-You read it in a page on your own machine. You can export it as Markdown, TXT or PDF for a person, or as a JSON bundle
-for another AI.
-
-You pick one of four budget sizes before anything runs:
-
-- **Quick** (300k tokens, a short answer) for a narrow question
-- **Standard** (1.2M) for most questions
-- **Deep** (2.5M) or **Exhaustive** (5M) when the question has several sides or being wrong is expensive
-
-It runs on AI you already have: a Claude, ChatGPT or Google subscription, an OpenAI-compatible endpoint such as
-OpenRouter, or a local model under Ollama or llama.cpp. Each stage can use a different one. Runs and settings stay on
-your machine. The only traffic is to the models you chose, plus the searches and web pages a run reads.
-
-Theoria is a separate, MIT-licensed app ([source](https://github.com/broken-branch/theoria) ·
-[npm](https://www.npmjs.com/package/theoria)). This plugin is its remote control in the Omarchy bar and contains none
-of Theoria's code.
+Theoria is a separate, MIT-licensed local research and decision app: you give it a brief, and it returns a cited
+research report or a decision record. This plugin contains none of Theoria's code. It shows run status and recent
+runs in the bar, starts the pinned engine, and opens the app for briefs and results.
+See the separate [Theoria engine](https://github.com/broken-branch/theoria#readme) for research behavior and
+limitations ([npm](https://www.npmjs.com/package/theoria)).
 
 ## Set up
 
@@ -45,7 +22,7 @@ of Theoria's code.
    A plugin lands disabled so you can read its code before enabling it. Put the widget where you want it with
    `omarchy bar move io.github.broken-branch.theoria`.
 
-2. **Install Theoria.** The plugin runs one exact, reviewed version of Theoria, installed from this plugin's lockfile
+2. **Install Theoria.** The plugin starts one exact version of Theoria, installed from this plugin's lockfile
    into your home directory. It needs Arch's `nodejs` (Node 24 or newer), `npm` and `curl`, and takes about 290 MB.
 
    ```sh
@@ -81,8 +58,6 @@ its runs.
 
 ## Panel
 
-![The Theoria panel in the Omarchy bar](assets/panel.png)
-
 The bar always shows the Theoria mark. During a run it adds the stage and the tokens spent — "Researching · 118k" —
 or **Needs you** when the run is waiting for an answer. Click the icon for the panel, right-click to open the app.
 
@@ -102,17 +77,22 @@ minute while the engine is idle, and not at all when no engine is running.
 
 ## What it reads and runs
 
+`server.json` discovery → `GET /api/status` → on click, `POST /api/open` → one-time link opened by `omarchy-launch-webapp`.
+
 It watches `~/.local/share/theoria/server.json`, which the engine writes, and reads `GET /api/status` from the
 loopback address and token in that file. To open the app, it asks the engine for a one-time link (`POST /api/open`)
-and passes that link to `omarchy-launch-webapp`; the token reaches `curl` on stdin, not in process arguments.
+and passes that link to `omarchy-launch-webapp`. [The spawn helpers](spawn.js) send the control URL and open-request
+body to `curl` on stdin, keeping the control token and the brief or run target out of process arguments.
 **Setup steps** opens this plugin's [GitHub README](https://github.com/broken-branch/omarchy-theoria#readme)
 through the same launcher. To start the engine,
 it reads `~/.local/share/theoria/engine/node_modules/theoria/package.json` and runs
 `~/.local/share/theoria/engine/node_modules/theoria/dist/cli/main.js` through `node` only when the package matches the
-Theoria version pinned in `engine/package.json`. The engine
-is detached from the panel. `node`, `curl` and the webapp launcher are resolved from
-`/usr/local/bin:/usr/bin:/bin` and run with a minimal environment. It holds no key, stores nothing and sends
-its status and open API requests only to the loopback engine. Opening Setup steps visits GitHub in the browser.
+Theoria version pinned in [engine/package.json](engine/package.json). The pin ties installation and
+[panel-launched processes](Engine.qml) to that declared version rather than a `theoria` found on the shell path;
+the [engine update workflow](.github/workflows/bump-engine.yml) updates the version and lockfile together.
+The engine is detached from the panel. `node`, `curl` and the webapp launcher are resolved from
+`/usr/local/bin:/usr/bin:/bin` and run with a minimal environment. The plugin sends its status and open API
+requests only to the loopback engine. Opening Setup steps visits GitHub in the browser.
 
 ## Development
 
