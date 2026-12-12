@@ -8,3 +8,21 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+  # engine/ has its own lockfile. Its one direct dependency, theoria, is pinned and
+  # bumped by the bump-engine workflow; this entry keeps the transitive packages in
+  # engine/package-lock.json current.
+  - package-ecosystem: npm
+    directory: /engine
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    allow:
+      - dependency-type: all
+    groups:
+      engine:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "theoria"
