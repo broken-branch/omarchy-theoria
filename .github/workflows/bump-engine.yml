@@ -9,11 +9,13 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   bump:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # push the bump branch
     env:
       VERSION: ${{ inputs.version }}
     steps:
